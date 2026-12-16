@@ -12,18 +12,41 @@ class HomeController extends Controller
      */
     public function index(Request $request)
     {
-        // TODO 3: Lengkapi logika index():
-        // 1. Buat query pencarian berdasarkan judul, penulis, atau penerbit jika ada input 'search'
-        // 2. Tambahkan filter penerbit dan filter ketersediaan stok jika ada input 'penerbit' / 'status'
-        // 3. Tambahkan pengurutan data berdasarkan input 'sort' (judul, tahun, stok, default: latest)
-        // 4. Lakukan paginasi 8 data dengan withQueryString()
-        // 5. Ambil list penerbit unik untuk opsi dropdown filter
-        // 6. Return view 'home' dengan data buku dan list penerbit
+       $query = Buku::query();
+       
+       if ($request->filled('search')) {
+       $search = $request->input('search');
+       $query->where(function ($q) use ($search) {
+        $q->where('judul', 'like', "%{$search}%")
+          ->orWhere('penulis', 'like', "%{$search}%")
+          ->orWhere('penerbit', 'like', "%{$search}%");
+    });
+}
 
-        $buku = Buku::paginate(8);
-        $listPenerbit = collect();
+       if ($request->filled('penerbit')) {
+       $query->where('penerbit', $request->input('penerbit'));
+}
 
-        return view('home', compact('buku', 'listPenerbit'));
+       if ($request->input('status') === 'tersedia') {
+       $query->where('stok', '>', 0);
+       } elseif ($request->input('status') === 'habis') {
+       $query->where('stok', '<=', 0);
+}
+
+       match ($request->input('sort')) {
+       'judul' => $query->orderBy('judul', 'asc'),
+       'tahun' => $query->orderBy('tahun_terbit', 'desc'),
+       'stok'  => $query->orderBy('stok', 'desc'),
+       default => $query->latest(),
+};
+
+       $buku = $query->paginate(8)->withQueryString();
+       $listPenerbit = Buku::whereNotNull('penerbit')->distinct()->pluck('penerbit');
+
+       return view('home', compact('buku', 'listPenerbit'));
+       $listPenerbit = collect();
+
+       return view('home', compact('buku', 'listPenerbit'));
     }
 
     /**

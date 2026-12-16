@@ -28,7 +28,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // ============================================================
 // 2. ADMIN ROUTES
 // ============================================================
-// TODO: Tambahkan proteksi middleware 'role:admin' pada grup rute admin di bawah ini
+Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth'])->group(function () {
 
     // Dashboard
@@ -45,3 +45,4 @@ Route::middleware(['auth'])->group(function () {
     Route::put('/peminjaman/{peminjaman}/kembali', [PeminjamanController::class, 'kembali'])->name('peminjaman.kembali');
 });
 
+});
